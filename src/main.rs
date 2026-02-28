@@ -2,7 +2,7 @@ use std::{cell::Cell, fmt::Display, io::{BufReader, Cursor}, process::Command, t
 
 use ksni::{Handle, TrayMethods};
 use relm4::{AsyncComponentSender, RelmApp, RelmWidgetExt, loading_widgets::LoadingWidgets, prelude::{AsyncComponent, AsyncComponentParts}, view};
-use gtk4::{self as gtk, prelude::{BoxExt, ButtonExt, CheckButtonExt, GtkWindowExt, OrientableExt, WidgetExt}};
+use gtk4::{self as gtk, glib::Propagation, prelude::{BoxExt, ButtonExt, CheckButtonExt, GtkWindowExt, OrientableExt, WidgetExt}};
 use rodio::{OutputStream};
 
 use crate::{global_shortcuts::{ShortcutsState, setup_global_shortcuts}, tray::MyTray, unwrap_log_errors::OkOrLog};
@@ -141,6 +141,14 @@ impl AsyncComponent for AppModel<'static> {
             tray: tray,
             output_stream: stream_handle
         };
+        
+        window.connect_close_request({
+            let sender = sender.clone();
+            move |_| {
+                sender.input(AppMsg::Activate);
+                Propagation::Proceed
+            }
+        });
 
         let widgets = view_output!();
 
